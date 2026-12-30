@@ -266,7 +266,16 @@ var CONFIG = {
     6: [],
     0: []
   },
-  lunchBreak: {start: '13:00', end: '14:00'}
+  lunchBreak: {start: '13:00', end: '14:00'},
+  // Abweichende Tage (Datum in Berlin): eigene Zeiten statt der Wochentage, [] = geschlossen
+  specialDays: {
+    '2026-12-31': [{open: '09:00', close: '13:00'}],
+    '2027-01-01': []
+  },
+  // Befristete Hinweise (Datum in Berlin, einschliesslich). Ein Text aus der Display-Steuerung geht vor.
+  specialNotices: [
+    {from: '2026-12-30', to: '2027-01-03', text: 'Silvester, Donnerstag, 31.12., haben wir von 9 bis 13 Uhr ge\u00F6ffnet. Neujahr, Freitag, 01.01., bleibt der Laden geschlossen. Ab Montag, 04.01., 10 Uhr sind wir wieder f\u00FCr Sie da.'}
+  ]
 };
 
 // ===== STATUS-ANZEIGE =====
@@ -407,7 +416,7 @@ function effectiveStatus(data) {
   if (data.autoScheduleEnabled) {
     var current = getAutoStatus();
     current.customMessage = data.customMessage;
-    current.customSubtitle = data.customSubtitle;
+    current.customSubtitle = data.customSubtitle || (data.customMessage ? '' : current.customSubtitle);
     return current;
   }
   return data;
@@ -465,26 +474,37 @@ function loadStatus(useBootstrap) {
 }
 
 // ===== LOKALE ZEITSTEUERUNG (FALLBACK) =====
+function dateKey(date) {
+  var month = date.getMonth() + 1, day = date.getDate();
+  return date.getFullYear() + '-' + (month < 10 ? '0' : '') + month + '-' + (day < 10 ? '0' : '') + day;
+}
+
 function getAutoStatus() {
   var now = new Date();
   var berlinTime = new Date(now.toLocaleString('en-US', {timeZone: 'Europe/Berlin'}));
+  var today = dateKey(berlinTime);
+  var notice = '';
+  for (var n = 0; n < CONFIG.specialNotices.length; n++) {
+    var entry = CONFIG.specialNotices[n];
+    if (today >= entry.from && today <= entry.to) notice = entry.text;
+  }
   var day = berlinTime.getDay();
   var hours = berlinTime.getHours();
   var minutes = berlinTime.getMinutes();
   var currentMinutes = hours * 60 + minutes;
 
-  var todayHours = CONFIG.hours[day] || [];
+  var todayHours = CONFIG.specialDays[today] || CONFIG.hours[day] || [];
 
   // Kein Arbeitstag
   if (todayHours.length === 0) {
-    return { mode: 'closed', customMessage: '', customSubtitle: '', source: 'auto-local' };
+    return { mode: 'closed', customMessage: '', customSubtitle: notice, source: 'auto-local' };
   }
 
   // Mittagspause pruefen (13:00 - 14:00)
   var lunchStart = 13 * 60;
   var lunchEnd = 14 * 60;
   if (todayHours.length > 1 && currentMinutes >= lunchStart && currentMinutes < lunchEnd) {
-    return { mode: 'lunch', customMessage: '', customSubtitle: '', source: 'auto-local' };
+    return { mode: 'lunch', customMessage: '', customSubtitle: notice, source: 'auto-local' };
   }
 
   // Oeffnungszeiten pruefen
@@ -495,11 +515,11 @@ function getAutoStatus() {
     var openMin = parseInt(openParts[0]) * 60 + parseInt(openParts[1]);
     var closeMin = parseInt(closeParts[0]) * 60 + parseInt(closeParts[1]);
     if (currentMinutes >= openMin && currentMinutes < closeMin) {
-      return { mode: 'open', customMessage: '', customSubtitle: '', source: 'auto-local' };
+      return { mode: 'open', customMessage: '', customSubtitle: notice, source: 'auto-local' };
     }
   }
 
-  return { mode: 'closed', customMessage: '', customSubtitle: '', source: 'auto-local' };
+  return { mode: 'closed', customMessage: '', customSubtitle: notice, source: 'auto-local' };
 }
 
 // ===== START =====

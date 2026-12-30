@@ -17,6 +17,10 @@ Frist wird weiterhin ausgewertet. Ohne gespeicherten Status dient `status.json`
 einmalig als Startreserve. Diese Datei ist kein zweiter Steuerungskanal.
 Das Display lädt die Seite alle fünf Minuten neu (Samsung Tizen).
 
+Abweichende Tage (Silvester, Feiertage) stehen in `index.html` unter
+`CONFIG.specialDays`, befristete Hinweise dazu unter `CONFIG.specialNotices`.
+Beides gilt nur bei eingeschalteter Automatik; ein Text aus der Steuerung geht vor.
+
 Prüfung: `node --test tests/display.test.cjs`.
 Bei einer Rücknahme muss die vorangehende PWA-Version und die passende
 Display-Version gemeinsam berücksichtigt werden. Aktuelle Display-Einstellungen

@@ -65,3 +65,24 @@ test('bootstrap is only used without a last confirmed status', () => {
   const cached = runtime('2026-10-13T07:30:00Z', notice);
   cached.respond(503, 'offline'); assert.equal(cached.urls.length, 1);
 });
+const automatic = { mode:'open', customMessage:'', customSubtitle:'', autoScheduleEnabled:true, overrideUntil:null };
+test('New Year closes at 13:00 on 31 Dec and stays closed until Monday 10:00', () => {
+  for (const [time, expected] of [['2026-12-30T12:59:00Z','lunch'],['2026-12-30T13:00:00Z','open'],['2026-12-31T07:59:00Z','closed'],['2026-12-31T08:00:00Z','open'],
+    ['2026-12-31T11:59:59Z','open'],['2026-12-31T12:00:00Z','closed'],['2026-12-31T13:30:00Z','closed'],['2027-01-01T09:00:00Z','closed'],['2027-01-01T14:00:00Z','closed'],
+    ['2027-01-02T10:00:00Z','closed'],['2027-01-04T08:59:00Z','closed'],['2027-01-04T09:00:00Z','open'],['2027-01-04T12:30:00Z','lunch'],['2027-12-31T14:00:00Z','open']]) {
+    const r = runtime(time); r.respond(200, automatic);
+    assert.equal(r.context.effectiveStatus(automatic).mode, expected, time);
+  }
+});
+test('special notice appears and expires on its own, operator text takes precedence', () => {
+  const r = runtime('2026-12-31T12:30:00Z'); r.respond(200, automatic);
+  assert.match(r.html, /GESCHLOSSEN/); assert.match(r.html, /Silvester, Donnerstag/); assert.match(r.html, /Ab Montag, 04.01., 10 Uhr/);
+  r.context.loadStatus(); r.respond(200, {...automatic, customSubtitle:'Eigener Text'});
+  assert.match(r.html, /Eigener Text/); assert.doesNotMatch(r.html, /Silvester/);
+  r.context.loadStatus(); r.respond(200, {...automatic, customMessage:'Nur Haupttext'});
+  assert.match(r.html, /Nur Haupttext/); assert.doesNotMatch(r.html, /Silvester/);
+  r.context.loadStatus(); r.respond(200, automatic);
+  r.setTime('2027-01-03T22:59:59Z'); r.context.renderLastStatus(); assert.match(r.html, /Silvester/);
+  r.setTime('2027-01-03T23:00:00Z'); r.context.renderLastStatus(); assert.doesNotMatch(r.html, /Silvester/);
+  assert.equal(runtime('2026-12-29T22:59:59Z').context.getAutoStatus().customSubtitle, '');
+});
