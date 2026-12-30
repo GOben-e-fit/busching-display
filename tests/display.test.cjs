@@ -86,3 +86,8 @@ test('special notice appears and expires on its own, operator text takes precede
   r.setTime('2027-01-03T23:00:00Z'); r.context.renderLastStatus(); assert.doesNotMatch(r.html, /Silvester/);
   assert.equal(runtime('2026-12-29T22:59:59Z').context.getAutoStatus().customSubtitle, '');
 });
+test('the older saved New Year text is replaced and no longer shown from 4 January', () => {
+  const saved = {...automatic, customSubtitle:'Silvester, Donnerstag, 31.12., haben wir von 9 bis 13 Uhr geöffnet. Neujahr, Freitag, 01.01., bleibt der Laden geschlossen.'};
+  const r = runtime('2026-12-31T12:30:00Z'); r.respond(200, saved); assert.match(r.html, /Ab Montag, 04.01., 10 Uhr/);
+  r.setTime('2027-01-04T09:00:00Z'); r.context.renderLastStatus(); assert.match(r.html, /GEÖFFNET/); assert.doesNotMatch(r.html, /Silvester/);
+});

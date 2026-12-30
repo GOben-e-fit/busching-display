@@ -272,9 +272,11 @@ var CONFIG = {
     '2026-12-31': [{open: '09:00', close: '13:00'}],
     '2027-01-01': []
   },
-  // Befristete Hinweise (Datum in Berlin, einschliesslich). Ein Text aus der Display-Steuerung geht vor.
+  // Befristete Hinweise (Datum in Berlin, einschliesslich). Ein Text aus der Display-Steuerung geht vor,
+  // ausser er ist genau der unter replaces genannte aeltere Text.
   specialNotices: [
-    {from: '2026-12-30', to: '2027-01-03', text: 'Silvester, Donnerstag, 31.12., haben wir von 9 bis 13 Uhr ge\u00F6ffnet. Neujahr, Freitag, 01.01., bleibt der Laden geschlossen. Ab Montag, 04.01., 10 Uhr sind wir wieder f\u00FCr Sie da.'}
+    {from: '2026-12-30', to: '2027-01-03', text: 'Silvester, Donnerstag, 31.12., haben wir von 9 bis 13 Uhr ge\u00F6ffnet. Neujahr, Freitag, 01.01., bleibt der Laden geschlossen. Ab Montag, 04.01., 10 Uhr sind wir wieder f\u00FCr Sie da.',
+      replaces: 'Silvester, Donnerstag, 31.12., haben wir von 9 bis 13 Uhr ge\u00F6ffnet. Neujahr, Freitag, 01.01., bleibt der Laden geschlossen.'}
   ]
 };
 
@@ -416,7 +418,11 @@ function effectiveStatus(data) {
   if (data.autoScheduleEnabled) {
     var current = getAutoStatus();
     current.customMessage = data.customMessage;
-    current.customSubtitle = data.customSubtitle || (data.customMessage ? '' : current.customSubtitle);
+    var text = data.customSubtitle;
+    for (var n = 0; n < CONFIG.specialNotices.length; n++) {
+      if (text === CONFIG.specialNotices[n].replaces) text = '';
+    }
+    current.customSubtitle = text || (data.customMessage ? '' : current.customSubtitle);
     return current;
   }
   return data;
